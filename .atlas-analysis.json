@@ -1,0 +1,60 @@
+{
+  "projectType": "frontend",
+  "projectName": "MX Electric Solutions",
+  "projectDescription": "Professional electrical services website for residential, commercial, and industrial clients",
+  "theme": "almond",
+  "primaryColor": "#1ad297",
+  "lightColor": "#0a392a",
+  "darkColor": null,
+  "navigation": {
+    "groups": [
+      {
+        "group": "Overview",
+        "pages": [
+          "introduction",
+          "features"
+        ]
+      },
+      {
+        "group": "Services",
+        "pages": [
+          "services/electrical-installations",
+          "services/repair-maintenance",
+          "services/energy-solutions"
+        ]
+      },
+      {
+        "group": "Technical Reference",
+        "pages": [
+          "technical/website-structure",
+          "technical/performance-optimizations",
+          "technical/javascript-api"
+        ]
+      },
+      {
+        "group": "Deployment",
+        "pages": [
+          "deployment/setup",
+          "deployment/customization"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Responsive design with mobile-first approach",
+    "Interactive image galleries with lightbox",
+    "Web3Forms integration for contact form",
+    "Performance-optimized with lazy loading",
+    "SEO-optimized with meta tags",
+    "Smooth scroll navigation"
+  ],
+  "publicApiSurface": [
+    "initGalleries() - Initialize project galleries",
+    "initLightbox() - Setup image lightbox viewer",
+    "initParallax() - Enable parallax background effects",
+    "initSmoothScroll() - Configure smooth scroll navigation",
+    "initWeb3Forms() - Setup contact form submission",
+    "optimizeImageLoading() - Image optimization handler",
+    "optimizeImageDelivery() - Lazy loading implementation"
+  ]
+}
