@@ -1,0 +1,310 @@
+---
+title: 'Deployment Setup'
+description: 'Complete guide to deploying MX Electric Solutions website to production'
+---
+
+## Prerequisites
+
+Before deploying your MX Electric Solutions website, ensure you have one of the following:
+
+- **GitHub Pages**: A GitHub account with repository access
+- **Custom Web Hosting**: FTP/SFTP credentials for your hosting provider (Apache or Nginx)
+- **Domain Name**: (Optional) Custom domain for your website
+
+<Note>
+  All source files are located in the `~/workspace/source/` directory. This includes HTML, CSS, JavaScript, images, and configuration files.
+</Note>
+
+## Deployment Options
+
+<Tabs>
+  <Tab title="GitHub Pages">
+    <Steps>
+      <Step title="Push Code to GitHub">
+        Ensure all your source files are committed to your GitHub repository:
+        
+        ```bash
+        cd ~/workspace/source
+        git add .
+        git commit -m "Prepare for deployment"
+        git push origin main
+        ```
+      </Step>
+
+      <Step title="Enable GitHub Pages">
+        1. Go to your repository on GitHub
+        2. Navigate to **Settings** > **Pages**
+        3. Under "Source", select the `main` branch
+        4. Select `/ (root)` as the folder
+        5. Click **Save**
+        
+        <Note>
+          GitHub Pages will automatically deploy your site. The process typically takes 1-2 minutes.
+        </Note>
+      </Step>
+
+      <Step title="Verify Deployment">
+        Your site will be available at:
+        ```
+        https://[your-username].github.io/[repository-name]/
+        ```
+        
+        Visit this URL to verify your deployment was successful.
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Custom Hosting">
+    <Steps>
+      <Step title="Prepare Files for Upload">
+        Navigate to your source directory and verify all files are present:
+        
+        ```bash
+        cd ~/workspace/source
+        ls -la
+        ```
+        
+        Required files:
+        - `index.html`
+        - `styles.css`
+        - `script.js`
+        - `logo.webp`
+        - `.htaccess` (for Apache servers)
+        - `_headers` (for Netlify/Cloudflare)
+        - `CNAME` (for custom domain)
+        - `docs/` directory (project images)
+      </Step>
+
+      <Step title="Upload via FTP/SFTP">
+        Using your preferred FTP client (FileZilla, Cyberduck, etc.):
+        
+        1. Connect to your web host using provided credentials
+        2. Navigate to your public web directory (usually `public_html/` or `www/`)
+        3. Upload all files from `~/workspace/source/` to the server
+        4. Ensure file permissions are set correctly (644 for files, 755 for directories)
+        
+        <Warning>
+          Make sure to upload the `.htaccess` file as it contains important caching and security configurations.
+        </Warning>
+      </Step>
+
+      <Step title="Verify Upload">
+        Check that all files uploaded successfully:
+        - Visit your domain to see the homepage
+        - Check that images load properly
+        - Test the contact form functionality
+        - Verify mobile responsiveness
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Domain Configuration
+
+<Steps>
+  <Step title="Update CNAME File">
+    The `CNAME` file in your source directory specifies your custom domain:
+    
+    ```text
+    mxelectricsolutions.com
+    ```
+    
+    To use your own domain:
+    1. Edit the `CNAME` file in `~/workspace/source/CNAME`
+    2. Replace with your domain name (e.g., `yourdomain.com`)
+    3. Save and redeploy
+  </Step>
+
+  <Step title="Configure DNS Settings">
+    In your domain registrar's DNS settings, add the following records:
+    
+    **For GitHub Pages:**
+    ```
+    Type: A
+    Name: @
+    Value: 185.199.108.153
+           185.199.109.153
+           185.199.110.153
+           185.199.111.153
+    
+    Type: CNAME
+    Name: www
+    Value: [your-username].github.io
+    ```
+    
+    **For Custom Hosting:**
+    ```
+    Type: A
+    Name: @
+    Value: [Your server IP address]
+    
+    Type: CNAME
+    Name: www
+    Value: [yourdomain.com]
+    ```
+  </Step>
+
+  <Step title="Wait for DNS Propagation">
+    DNS changes can take 24-48 hours to propagate globally. Use [whatsmydns.net](https://whatsmydns.net) to check propagation status.
+  </Step>
+</Steps>
+
+## SSL/HTTPS Setup
+
+<Tabs>
+  <Tab title="GitHub Pages">
+    GitHub Pages provides free SSL certificates automatically:
+    
+    1. Go to **Settings** > **Pages** in your repository
+    2. Check the **Enforce HTTPS** checkbox
+    3. Wait a few minutes for the certificate to be issued
+    
+    <Note>
+      Custom domains may take longer to receive SSL certificates. Ensure your DNS is properly configured first.
+    </Note>
+  </Tab>
+
+  <Tab title="Custom Hosting">
+    For Apache/Nginx hosting, use Let's Encrypt for free SSL:
+    
+    **Using Certbot (recommended):**
+    ```bash
+    # Install Certbot
+    sudo apt-get update
+    sudo apt-get install certbot python3-certbot-apache
+    
+    # Obtain and install certificate
+    sudo certbot --apache -d yourdomain.com -d www.yourdomain.com
+    ```
+    
+    **For cPanel hosting:**
+    1. Log in to cPanel
+    2. Navigate to **SSL/TLS Status**
+    3. Click **Run AutoSSL** to automatically install free SSL certificates
+    
+    <Warning>
+      Ensure your domain's DNS is pointing to your server before requesting SSL certificates.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## .htaccess Configuration
+
+The `.htaccess` file provides important performance and security optimizations for Apache servers:
+
+```apache
+# Browser caching for images - 1 year
+ExpiresByType image/jpg "access plus 1 year"
+ExpiresByType image/jpeg "access plus 1 year"
+ExpiresByType image/gif "access plus 1 year"
+ExpiresByType image/png "access plus 1 year"
+ExpiresByType image/webp "access plus 1 year"
+ExpiresByType image/avif "access plus 1 year"
+
+# CSS and JavaScript - 1 year
+ExpiresByType text/css "access plus 1 year"
+ExpiresByType application/javascript "access plus 1 year"
+
+# Cache-Control headers
+<FilesMatch "\.(webp|jpg|jpeg|png|gif|css|js|woff2|woff)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
+
+# Security headers
+Header always set X-Frame-Options "DENY"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+# GZIP compression
+AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json
+```
+
+<Note>
+  This configuration is already included in `~/workspace/source/.htaccess`. No modifications are needed unless you have specific requirements.
+</Note>
+
+## _headers Configuration
+
+For Netlify, Cloudflare Pages, or other platforms using `_headers` files:
+
+```text
+/*.jpg
+  Cache-Control: max-age=31536000
+/*.jpeg
+  Cache-Control: max-age=31536000
+/*.png
+  Cache-Control: max-age=31536000
+/*.webp
+  Cache-Control: max-age=31536000
+/*.css
+  Cache-Control: max-age=2592000
+/*.js
+  Cache-Control: max-age=2592000
+```
+
+This file is located at `~/workspace/source/_headers` and sets optimal cache durations:
+- **Images**: 1 year (31536000 seconds)
+- **CSS/JS**: 30 days (2592000 seconds)
+
+## Post-Deployment Verification
+
+<Steps>
+  <Step title="Test Website Functionality">
+    - Verify all pages load correctly
+    - Test navigation and internal links
+    - Check image loading and lazy loading
+    - Test contact form submission
+    - Verify phone number click-to-call functionality
+  </Step>
+
+  <Step title="Performance Check">
+    Use these tools to verify performance:
+    - [Google PageSpeed Insights](https://pagespeed.web.dev/)
+    - [GTmetrix](https://gtmetrix.com/)
+    - [WebPageTest](https://www.webpagetest.org/)
+    
+    Your site should score 90+ on performance metrics.
+  </Step>
+
+  <Step title="Mobile Responsiveness">
+    Test on multiple devices:
+    - Desktop (1920px+)
+    - Tablet (768px - 1024px)
+    - Mobile (320px - 767px)
+    
+    Use browser DevTools or [BrowserStack](https://www.browserstack.com/) for testing.
+  </Step>
+
+  <Step title="SEO Verification">
+    - Check meta tags are properly set
+    - Verify Open Graph tags for social sharing
+    - Test with [Google Rich Results Test](https://search.google.com/test/rich-results)
+    - Submit sitemap to Google Search Console
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### Images Not Loading
+- Verify image paths are correct (relative paths recommended)
+- Check file permissions (should be 644)
+- Ensure `.webp` images are supported by your server
+
+### Contact Form Not Working
+- Verify Web3Forms access key is correct
+- Check browser console for JavaScript errors
+- Test form submission with different browsers
+
+### HTTPS Not Working
+- Wait 24-48 hours for DNS propagation
+- Verify CNAME file contains correct domain
+- Check SSL certificate status in hosting panel
+
+### Caching Issues
+- Clear browser cache (Ctrl+Shift+R)
+- Verify `.htaccess` or `_headers` file is uploaded
+- Check server supports mod_expires and mod_headers (Apache)
+
+<Note>
+  For additional support, consult your hosting provider's documentation or contact their support team.
+</Note>

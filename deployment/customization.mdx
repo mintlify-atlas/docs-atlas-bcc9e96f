@@ -1,0 +1,545 @@
+---
+title: 'Customization Guide'
+description: 'Learn how to customize MX Electric Solutions website for your business'
+---
+
+## Overview
+
+This guide covers all customization options for the MX Electric Solutions website, from updating business information to modifying colors and layout.
+
+<Warning>
+  Always create a backup before making changes. Copy your `index.html`, `styles.css`, and `script.js` files to a safe location.
+</Warning>
+
+## Business Information
+
+### Phone Numbers
+
+Update phone numbers in `index.html` at multiple locations:
+
+**Header phone buttons** (lines 126-133):
+```html
+<!-- Primary phone -->
+<a href="tel:5125872169" class="phone-button" aria-label="Call (512) 587-2169">
+    <i class="fas fa-phone"></i>
+    <span>(512) 587-2169</span>
+</a>
+
+<!-- Secondary phone -->
+<a href="tel:5124017122" class="phone-button" aria-label="Call (512) 401-7122">
+    <i class="fas fa-phone"></i>
+    <span>(512) 401-7122</span>
+</a>
+```
+
+**Contact section** (lines 680-682):
+```html
+<div class="contact-item">
+    <i class="fas fa-phone"></i>
+    <span><a href="tel:5125872169">(512) 587-2169</a></span>
+    <span><a href="tel:5124017122">(512) 401-7122</a></span>
+</div>
+```
+
+**Footer** (line 776):
+```html
+<p>
+    <i class="fas fa-phone"></i>
+    <a href="tel:5125872169">(512) 587-2169</a> or 
+    <a href="tel:5124017122">(512) 401-7122</a>
+</p>
+```
+
+<Note>
+  Format phone numbers as `tel:` links (remove spaces and special characters) for click-to-call functionality.
+</Note>
+
+### Email Address
+
+Update the email in `index.html` (line 686):
+
+```html
+<div class="contact-item">
+    <i class="fas fa-envelope"></i>
+    <span><a href="mailto:Mxelectricsolutions@outlook.com">Mxelectricsolutions@outlook.com</a></span>
+</div>
+```
+
+Replace `Mxelectricsolutions@outlook.com` with your business email.
+
+### Business Address
+
+Update the address in `index.html` (line 677):
+
+```html
+<div class="contact-item">
+    <i class="fas fa-map-marker-alt"></i>
+    <span>1034 Clayton ln #704 apt Austin TX.</span>
+</div>
+```
+
+### Business Hours
+
+Modify operating hours in `index.html` (line 690):
+
+```html
+<div class="contact-item">
+    <i class="fas fa-clock"></i>
+    <span>Mon-Fri: 8:00 AM - 6:00 PM</span>
+</div>
+```
+
+## Service Descriptions
+
+### Updating Services
+
+Services are defined in the "Our Services" section of `index.html`. Each service card follows this structure:
+
+```html
+<div class="service-card">
+    <div class="service-icon">
+        <i class="fas fa-bolt"></i>
+    </div>
+    <h3>Residential Electrical</h3>
+    <p>Complete electrical solutions for your home...</p>
+    <ul>
+        <li>New installations and upgrades</li>
+        <li>Panel replacements and repairs</li>
+        <li>Outlet and switch installation</li>
+        <li>Lighting design and installation</li>
+        <li>Home automation systems</li>
+    </ul>
+</div>
+```
+
+<Steps>
+  <Step title="Find the Service">
+    Search for the service name in `index.html` (e.g., "Residential Electrical")
+  </Step>
+
+  <Step title="Update Icon">
+    Change the Font Awesome icon class:
+    - `fa-bolt` - Lightning bolt
+    - `fa-industry` - Factory/Industrial
+    - `fa-solar-panel` - Solar panel
+    - [Browse more icons](https://fontawesome.com/icons)
+  </Step>
+
+  <Step title="Edit Title and Description">
+    Modify the `<h3>` (title) and `<p>` (description) content
+  </Step>
+
+  <Step title="Update Feature List">
+    Add, remove, or modify the `<li>` items in the feature list
+  </Step>
+</Steps>
+
+### Adding a New Service
+
+Copy an existing service card structure and modify:
+
+```html
+<div class="service-card">
+    <div class="service-icon">
+        <i class="fas fa-your-icon"></i>
+    </div>
+    <h3>Your Service Name</h3>
+    <p>Your service description here...</p>
+    <ul>
+        <li>Feature 1</li>
+        <li>Feature 2</li>
+        <li>Feature 3</li>
+    </ul>
+</div>
+```
+
+## Project Galleries
+
+### Gallery Structure
+
+Each project has a gallery component:
+
+```html
+<div class="project-card">
+    <div class="gallery-container">
+        <div class="gallery-track">
+            <img src="docs/folder/image1.webp" 
+                 data-src="docs/folder/image1.webp" 
+                 class="gallery-image lazyload" 
+                 alt="Description">
+            <img src="docs/folder/image2.webp" 
+                 data-src="docs/folder/image2.webp" 
+                 class="gallery-image lazyload" 
+                 alt="Description">
+        </div>
+        <button class="gallery-nav gallery-prev">&#10094;</button>
+        <button class="gallery-nav gallery-next">&#10095;</button>
+    </div>
+    <div class="project-info">
+        <h3>Project Name</h3>
+    </div>
+</div>
+```
+
+### Adding Images to Gallery
+
+<Steps>
+  <Step title="Upload Images">
+    1. Optimize images (recommended: WebP format, max 1920px width)
+    2. Upload to `docs/` directory in appropriate subfolder
+    3. Use descriptive filenames (e.g., `residential-kitchen-install.webp`)
+  </Step>
+
+  <Step title="Add to Gallery">
+    Insert new `<img>` tag within the `gallery-track` div:
+    
+    ```html
+    <img src="docs/your-folder/your-image.webp" 
+         data-src="docs/your-folder/your-image.webp" 
+         class="gallery-image lazyload" 
+         alt="Descriptive alt text">
+    ```
+  </Step>
+
+  <Step title="Test Navigation">
+    Verify the gallery navigation arrows work correctly with the new images
+  </Step>
+</Steps>
+
+### Removing a Gallery
+
+To remove an entire project gallery:
+
+1. Find the project card in `index.html`
+2. Delete the entire `<div class="project-card">` block
+3. The grid layout will automatically adjust
+
+## Color Customization
+
+### CSS Variables
+
+The website uses CSS variables defined in `styles.css` (lines 1-7):
+
+```css
+:root {
+    --neon-aqua: #00f3ff;
+    --neon-green: #00ff9d;
+    --dark-bg: #0a0a0a;
+    --card-bg: rgba(20, 20, 20, 0.95);
+    --header-height: 80px;
+}
+```
+
+### Changing Colors
+
+<Tabs>
+  <Tab title="Primary Accent">
+    Change `--neon-aqua` to modify the primary accent color:
+    
+    ```css
+    --neon-aqua: #00f3ff;  /* Original cyan */
+    --neon-aqua: #ff6b00;  /* Orange */
+    --neon-aqua: #9d00ff;  /* Purple */
+    ```
+    
+    This affects:
+    - Hover states
+    - Button backgrounds
+    - Link colors
+    - Icon glows
+  </Tab>
+
+  <Tab title="Secondary Accent">
+    Change `--neon-green` for secondary highlights:
+    
+    ```css
+    --neon-green: #00ff9d;  /* Original green */
+    --neon-green: #ffd700;  /* Gold */
+    --neon-green: #ff1493;  /* Pink */
+    ```
+    
+    This affects:
+    - Secondary buttons
+    - Decorative elements
+    - Some text highlights
+  </Tab>
+
+  <Tab title="Background">
+    Modify `--dark-bg` to change the page background:
+    
+    ```css
+    --dark-bg: #0a0a0a;    /* Original dark */
+    --dark-bg: #1a1a2e;    /* Dark blue */
+    --dark-bg: #2d3436;    /* Charcoal */
+    ```
+  </Tab>
+
+  <Tab title="Card Background">
+    Adjust `--card-bg` for service cards and sections:
+    
+    ```css
+    --card-bg: rgba(20, 20, 20, 0.95);   /* Original */
+    --card-bg: rgba(30, 30, 50, 0.95);   /* Blue tint */
+    --card-bg: rgba(40, 40, 40, 0.90);   /* Lighter */
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+  After changing colors, test the website for contrast and readability, especially on mobile devices.
+</Note>
+
+## Logo Customization
+
+### Updating the Logo
+
+<Steps>
+  <Step title="Prepare Logo File">
+    - Format: WebP, PNG, or SVG recommended
+    - Size: 200x200px to 400x400px
+    - Transparent background preferred
+    - Filename: `logo.webp` (or update references)
+  </Step>
+
+  <Step title="Replace Logo File">
+    Upload your new logo to `~/workspace/source/` and replace `logo.webp`
+  </Step>
+
+  <Step title="Update References">
+    If using a different filename, update in `index.html`:
+    
+    ```html
+    <!-- Favicon (line 30) -->
+    <link rel="icon" type="image/x-icon" href="logo.webp">
+    
+    <!-- Apple touch icon (line 31) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="logo.webp">
+    
+    <!-- OpenGraph image (line 11) -->
+    <meta property="og:image" content="https://mxelectricsolutions.com/logo.png">
+    ```
+  </Step>
+
+  <Step title="Test Display">
+    Verify the logo displays correctly:
+    - In browser tab (favicon)
+    - On mobile home screen
+    - In social media previews
+  </Step>
+</Steps>
+
+## Contact Form Configuration
+
+### Web3Forms Setup
+
+The contact form uses Web3Forms for email delivery. The access key is in `index.html` (line 703):
+
+```html
+<input type="hidden" name="access_key" value="e9f6a918-f794-46e9-ae9c-4d83007ac8cd">
+```
+
+<Steps>
+  <Step title="Get Your Access Key">
+    1. Visit [Web3Forms.com](https://web3forms.com/)
+    2. Enter your email address
+    3. Verify your email
+    4. Copy your unique access key
+  </Step>
+
+  <Step title="Update Access Key">
+    Replace the value in `index.html`:
+    
+    ```html
+    <input type="hidden" name="access_key" value="your-new-access-key-here">
+    ```
+  </Step>
+
+  <Step title="Test the Form">
+    Submit a test message and verify it arrives at your email
+  </Step>
+</Steps>
+
+### Form Fields
+
+The form includes these fields (customizable):
+
+```html
+<label for="name">Full Name</label>
+<input type="text" id="name" name="name" required>
+
+<label for="email">Email Address</label>
+<input type="email" id="email" name="email" required>
+
+<label for="phone">Phone Number</label>
+<input type="tel" id="phone" name="phone" required>
+
+<label for="service">Service Needed</label>
+<select id="service" name="service" required>
+    <option value="">Select a service</option>
+    <option value="residential">Residential</option>
+    <option value="commercial">Commercial</option>
+    <option value="industrial">Industrial</option>
+</select>
+
+<label for="message">Message</label>
+<textarea id="message" name="message" rows="5" required></textarea>
+```
+
+To add/remove fields, modify the HTML structure while maintaining proper labels and input types.
+
+## SEO Customization
+
+### Meta Tags
+
+Update SEO meta tags in the `<head>` section of `index.html` (lines 6-12):
+
+```html
+<!-- Basic SEO -->
+<meta name="description" content="MX Electric Solutions - Professional electrical services in Austin, Texas. Residential, commercial, and industrial electrical installations, repairs, and maintenance. Licensed and insured.">
+
+<meta name="keywords" content="electrician Austin, electrical services, residential electrician, commercial electrical, industrial electrical, Texas electrician">
+
+<meta name="author" content="MX Electric Solutions">
+
+<!-- Open Graph (Social Media) -->
+<meta property="og:title" content="MX Electric Solutions - Professional Electrical Services">
+<meta property="og:description" content="Licensed and insured electrical services in Austin, Texas">
+<meta property="og:image" content="https://mxelectricsolutions.com/logo.png">
+<meta property="og:url" content="https://mxelectricsolutions.com">
+```
+
+<Steps>
+  <Step title="Update Description">
+    Write a compelling 150-160 character description that includes:
+    - Your business name
+    - Primary services
+    - Location
+    - Unique value proposition
+  </Step>
+
+  <Step title="Update Keywords">
+    Include relevant search terms:
+    - Location-based keywords (city, state)
+    - Service keywords (electrician, electrical services)
+    - Specialty keywords (residential, commercial, solar)
+  </Step>
+
+  <Step title="Update Open Graph">
+    Ensure social media previews look professional:
+    - Use a high-quality image (1200x630px recommended)
+    - Write an engaging description
+    - Verify with [OpenGraph.xyz](https://www.opengraph.xyz/)
+  </Step>
+</Steps>
+
+### Page Title
+
+Update the browser title tag (line 16):
+
+```html
+<title>MX Electric Solutions - Professional Electrical Services</title>
+```
+
+## Adding New Sections
+
+### Section Template
+
+Use this template to add new sections to the page:
+
+```html
+<section class="your-section-name" id="your-anchor">
+    <h2 class="section-title">Your Section Title</h2>
+    <div class="section-content">
+        <!-- Your content here -->
+    </div>
+</section>
+```
+
+### Example: Adding a Team Section
+
+```html
+<section class="team" id="team">
+    <h2 class="section-title">Our Team</h2>
+    <div class="team-grid">
+        <div class="team-member">
+            <img src="team/member1.webp" alt="Team Member Name">
+            <h3>John Doe</h3>
+            <p>Master Electrician</p>
+        </div>
+        <div class="team-member">
+            <img src="team/member2.webp" alt="Team Member Name">
+            <h3>Jane Smith</h3>
+            <p>Project Manager</p>
+        </div>
+    </div>
+</section>
+```
+
+### Adding to Navigation
+
+Update the navigation menu in the header:
+
+```html
+<nav>
+    <a href="#services">Services</a>
+    <a href="#projects">Projects</a>
+    <a href="#team">Team</a>  <!-- New link -->
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+</nav>
+```
+
+## Best Practices
+
+<Note>
+  Follow these best practices when customizing:
+</Note>
+
+- **Test on Multiple Devices**: Always check changes on desktop, tablet, and mobile
+- **Optimize Images**: Use WebP format and compress images before uploading
+- **Maintain Accessibility**: Include alt text for images and proper ARIA labels
+- **Validate HTML**: Use [W3C Validator](https://validator.w3.org/) to check for errors
+- **Check Performance**: Test with PageSpeed Insights after major changes
+- **Version Control**: Use Git to track changes and enable easy rollbacks
+- **Backup Regularly**: Keep copies of working versions before making changes
+
+## Advanced Customization
+
+### Custom CSS
+
+Add custom styles to the end of `styles.css`:
+
+```css
+/* Custom modifications */
+.your-custom-class {
+    /* Your styles */
+}
+```
+
+### Custom JavaScript
+
+Add custom functionality to `script.js`:
+
+```javascript
+// Custom JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    // Your custom code here
+});
+```
+
+<Warning>
+  When adding custom code, ensure it doesn't conflict with existing functionality. Test thoroughly before deploying.
+</Warning>
+
+## Getting Help
+
+If you need assistance with customization:
+
+1. Check the browser console for error messages (F12)
+2. Validate your HTML/CSS for syntax errors
+3. Review the original source files for reference
+4. Consult web development documentation (MDN Web Docs)
+
+<Note>
+  Remember to redeploy your website after making customizations. Follow the steps in the [Deployment Setup](/deployment/setup) guide.
+</Note>

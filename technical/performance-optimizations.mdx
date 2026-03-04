@@ -1,0 +1,590 @@
+---
+title: "Performance Optimizations"
+description: "Comprehensive guide to performance techniques including lazy loading, CLS prevention, and Core Web Vitals monitoring"
+icon: "gauge-high"
+---
+
+## Overview
+
+MX Electric Solutions implements industry-leading performance optimizations to achieve excellent Core Web Vitals scores and fast page load times.
+
+<CardGroup cols={3}>
+  <Card title="LCP Target" icon="image">
+    < 2.5 seconds
+    
+    Largest Contentful Paint
+  </Card>
+  
+  <Card title="CLS Target" icon="arrows-up-down">
+    < 0.1
+    
+    Cumulative Layout Shift
+  </Card>
+  
+  <Card title="FID Target" icon="hand-pointer">
+    < 100ms
+    
+    First Input Delay
+  </Card>
+</CardGroup>
+
+---
+
+## Lazy Loading Implementation
+
+The website uses a dual approach to lazy loading: LazySizes library with a custom fallback.
+
+### Primary: LazySizes Integration
+
+<CodeGroup>
+```html HTML Setup
+<!-- Load LazySizes library asynchronously -->
+<script src="https://cdn.jsdelivr.net/npm/lazysizes@5.3.2/lazysizes.min.js" async></script>
+
+<!-- Mark images with lazyload class -->
+<img 
+    src="docs/swPics/sw1.webp"
+    alt="subway image 1"
+    class="lazyload gallery-image"
+    width="645"
+    height="857"
+    loading="lazy"
+>
+```
+
+```javascript script.js (lines 148-186)
+function optimizeImageDelivery() {
+    // Usar lazysizes si está disponible
+    if (window.lazySizes) {
+        window.lazySizes.init();
+    } else {
+        // Fallback: cargar imágenes cuando sean visibles
+        const images = document.querySelectorAll('.gallery-image[data-src]');
+        
+        const imageObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    img.src = img.dataset.src;
+                    img.classList.add('lazyloaded');
+                    imageObserver.unobserve(img);
+                }
+            });
+        }, {
+            rootMargin: '100px 0px', // Cargar 100px antes de que sea visible
+            threshold: 0.01
+        });
+        
+        images.forEach(img => imageObserver.observe(img));
+    }
+    
+    // Precargar imágenes importantes
+    const criticalImages = [
+        'logo.webp',
+        'docs/suPics/su1.webp'
+    ];
+    
+    criticalImages.forEach(src => {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = src;
+        document.head.appendChild(link);
+    });
+}
+```
+</CodeGroup>
+
+<Tip>
+The fallback uses IntersectionObserver with a `rootMargin` of 100px to start loading images slightly before they enter the viewport, ensuring smooth scrolling without visible loading delays.
+</Tip>
+
+### CSS Fade-In Animation
+
+<CodeGroup>
+```css styles.css (lines 381-394)
+/* IMÁGENES CON LAZY LOADING */
+.gallery-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.gallery-image.lazyloaded,
+.gallery-image.loaded {
+    opacity: 1;
+}
+```
+</CodeGroup>
+
+<Info>
+Images start with `opacity: 0` and fade to `opacity: 1` when loaded, providing a smooth visual experience.
+</Info>
+
+---
+
+## Client-Side Image Optimization
+
+Dynamic image resizing based on viewport size reduces bandwidth and improves load times.
+
+<CodeGroup>
+```javascript script.js (lines 104-145)
+function optimizeImageLoading() {
+    const images = document.querySelectorAll('.gallery-image');
+    
+    images.forEach(img => {
+        const originalSrc = img.src;
+        
+        // Determinar tamaño óptimo basado en el viewport
+        const viewportWidth = window.innerWidth;
+        let optimalWidth;
+        
+        if (viewportWidth < 768) {
+            optimalWidth = 400; // Móvil
+        } else if (viewportWidth < 1024) {
+            optimalWidth = 800; // Tablet
+        } else {
+            optimalWidth = 1200; // Desktop
+        }
+        
+        // Si la imagen es muy grande, crear una versión optimizada en el momento
+        if (img.naturalWidth > optimalWidth * 1.5) {
+            // Crear un canvas para redimensionar
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            const imgElement = new Image();
+            imgElement.crossOrigin = 'anonymous';
+            imgElement.src = originalSrc;
+            
+            imgElement.onload = function() {
+                const aspectRatio = imgElement.height / imgElement.width;
+                canvas.width = optimalWidth;
+                canvas.height = optimalWidth * aspectRatio;
+                
+                ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+                
+                // Reemplazar con imagen optimizada
+                img.src = canvas.toDataURL('image/webp', 0.8);
+                img.classList.add('optimized');
+            };
+        }
+    });
+}
+```
+</CodeGroup>
+
+<Warning>
+This function uses Canvas API to resize images client-side. It's most effective when source images are significantly larger than needed. For production, server-side image optimization is recommended.
+</Warning>
+
+**Viewport Breakpoints:**
+- **Mobile** (< 768px): 400px width
+- **Tablet** (768-1024px): 800px width
+- **Desktop** (> 1024px): 1200px width
+
+---
+
+## Font Loading Strategy
+
+Optimized Font Awesome loading prevents render-blocking and FOUT (Flash of Unstyled Text).
+
+### Preconnect and DNS Prefetch
+
+<CodeGroup>
+```html index.html (lines 35-39)
+<!-- Precargar Font Awesome sin bloquear -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" 
+      media="print" onload="this.media='all'" crossorigin="anonymous">
+```
+</CodeGroup>
+
+<Steps>
+  <Step title="Preconnect">
+    Establishes early connection to CDN, saving DNS + TCP + TLS time (~100-300ms)
+  </Step>
+  
+  <Step title="Media Attribute Trick">
+    Initial `media="print"` prevents blocking, `onload` changes to `media="all"`
+  </Step>
+  
+  <Step title="Font Display Swap">
+    CSS uses `font-display: swap` for immediate text rendering
+  </Step>
+</Steps>
+
+### Optimized Font Face Declaration
+
+<CodeGroup>
+```css styles.css (lines 40-46)
+@font-face {
+    font-family: 'Font Awesome 6 Free';
+    font-display: swap;
+    font-style: normal;
+    font-weight: 900;
+    src: url(https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/webfonts/fa-solid-900.woff2) format('woff2');
+}
+```
+</CodeGroup>
+
+<Info>
+`font-display: swap` shows fallback text immediately while the icon font loads, preventing invisible text during font download.
+</Info>
+
+---
+
+## CLS Prevention Techniques
+
+Cumulative Layout Shift is minimized through fixed dimensions and reserved space.
+
+### Fixed Header Height
+
+<CodeGroup>
+```css styles.css (lines 113-128)
+header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--header-height);
+    padding: 0 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: rgba(10, 10, 10, 0.98);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+    z-index: 1000;
+}
+```
+
+```css CSS Variable Definition
+:root {
+    --header-height: 80px;
+}
+```
+</CodeGroup>
+
+### Aspect Ratio Containers for Images
+
+<CodeGroup>
+```css styles.css (lines 362-369)
+/* CONTENEDOR CON ASPECT-RATIO FIJO */
+.gallery-container {
+    position: relative;
+    width: 100%;
+    padding-top: 75%; /* 4:3 Aspect Ratio */
+    background: #1a1a1a;
+    overflow: hidden;
+    border-radius: 8px;
+}
+```
+
+```css Gallery Track and Images
+.gallery-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gallery-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+```
+</CodeGroup>
+
+<Check>
+**How It Works:**
+1. Container reserves space using `padding-top: 75%` (4:3 ratio)
+2. Gallery track positioned absolutely inside container
+3. Images fill container with `object-fit: cover`
+4. No layout shift when images load
+</Check>
+
+### Responsive Aspect Ratios
+
+<CodeGroup>
+```css Tablet (max-width: 1024px)
+.gallery-container {
+    padding-top: 66.67%; /* 3:2 aspect ratio */
+}
+```
+
+```css Mobile (max-width: 768px)
+.gallery-container {
+    padding-top: 56.25%; /* 16:9 aspect ratio */
+}
+```
+
+```css Small Mobile (max-width: 480px)
+.gallery-container {
+    padding-top: 75%; /* Back to 4:3 */
+}
+```
+</CodeGroup>
+
+---
+
+## Touch Target Optimization
+
+All interactive elements meet the 44x44 pixel minimum for accessibility.
+
+<CodeGroup>
+```css Phone Buttons (lines 194-219)
+.phone-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    background: rgba(0, 255, 157, 0.1);
+    border: 2px solid var(--neon-green);
+    border-radius: 8px;
+    color: var(--neon-green);
+    font-weight: 600;
+    text-decoration: none;
+    min-height: 44px;
+    min-width: 44px;
+    transition: all 0.3s ease;
+}
+```
+
+```css Gallery Navigation Buttons (lines 397-416)
+.gallery-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0, 243, 255, 0.85);
+    color: var(--dark-bg);
+    border: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+}
+```
+</CodeGroup>
+
+---
+
+## Core Web Vitals Monitoring
+
+Real-time performance tracking using the Performance API and PerformanceObserver.
+
+<CodeGroup>
+```javascript script.js (lines 365-392)
+// Registrar métricas
+if ('performance' in window) {
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const timing = performance.timing;
+            const loadTime = timing.loadEventEnd - timing.navigationStart;
+            
+            console.log(`🚀 Page loaded in ${loadTime}ms`);
+            
+            // Registrar métricas Core Web Vitals
+            new PerformanceObserver((entryList) => {
+                for (const entry of entryList.getEntries()) {
+                    if (entry.entryType === 'largest-contentful-paint') {
+                        console.log(`🎨 LCP: ${Math.round(entry.startTime)}ms`);
+                    }
+                    if (entry.entryType === 'layout-shift') {
+                        if (!entry.hadRecentInput) {
+                            console.log(`📐 CLS: ${entry.value.toFixed(3)}`);
+                        }
+                    }
+                }
+            }).observe({ 
+                type: ['largest-contentful-paint', 'layout-shift'], 
+                buffered: true 
+            });
+        }, 1000);
+    });
+}
+```
+</CodeGroup>
+
+<Info>
+**Metrics Tracked:**
+- **Load Time**: Total page load duration
+- **LCP**: Time to render largest content element
+- **CLS**: Layout stability score (ignores user-initiated shifts)
+</Info>
+
+### Console Output Example
+
+```
+🚀 Page loaded in 1248ms
+🎨 LCP: 892ms
+📐 CLS: 0.042
+```
+
+---
+
+## Content Visibility Optimization
+
+Modern CSS technique for rendering only visible sections.
+
+<CodeGroup>
+```css styles.css (lines 1008-1017)
+/* === PERFORMANCE: CONTENT-VISIBILITY === */
+section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1000px;
+}
+
+.project-gallery {
+    content-visibility: auto;
+    contain-intrinsic-size: 300px;
+}
+```
+</CodeGroup>
+
+<Tip>
+`content-visibility: auto` allows the browser to skip rendering work for off-screen content, dramatically improving initial render time on long pages. `contain-intrinsic-size` provides a size hint for better scroll bar accuracy.
+</Tip>
+
+---
+
+## Resource Hints
+
+<CardGroup cols={2}>
+  <Card title="Preconnect" icon="plug">
+    ```html
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    ```
+    Establishes early connections to third-party domains
+  </Card>
+  
+  <Card title="DNS Prefetch" icon="server">
+    ```html
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+    ```
+    Resolves DNS early for fallback browsers
+  </Card>
+  
+  <Card title="Preload" icon="download">
+    ```html
+    <link rel="preload" href="styles.css" as="style">
+    ```
+    Loads critical resources with high priority
+  </Card>
+  
+  <Card title="Async Scripts" icon="code">
+    ```html
+    <script src="lazysizes.min.js" async></script>
+    ```
+    Non-blocking script execution
+  </Card>
+</CardGroup>
+
+---
+
+## Reduced Motion Support
+
+Respects user preferences for minimal animations.
+
+<CodeGroup>
+```css styles.css (lines 986-1006)
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    html {
+        scroll-behavior: auto;
+    }
+    
+    .hexagon {
+        animation: none;
+    }
+    
+    .lightbox-content {
+        animation: none;
+    }
+}
+```
+</CodeGroup>
+
+<Check>
+This ensures users with vestibular disorders or motion sensitivity have a comfortable browsing experience.
+</Check>
+
+---
+
+## Cache Strategy
+
+<CodeGroup>
+```html HTTP Cache Headers
+<meta http-equiv="Cache-Control" content="public, max-age=31536000, immutable">
+<meta http-equiv="Expires" content="Wed, 21 Oct 2026 07:28:00 GMT">
+```
+</CodeGroup>
+
+<Warning>
+Aggressive caching (1 year) requires versioned filenames or cache-busting strategies when updating assets.
+</Warning>
+
+**Cache Policy:**
+- `public`: Allows CDN caching
+- `max-age=31536000`: 1 year cache duration
+- `immutable`: Prevents revalidation requests
+
+---
+
+## Performance Checklist
+
+<AccordionGroup>
+  <Accordion title="Image Optimization" icon="check">
+    - ✅ WebP format for all images
+    - ✅ Lazy loading with IntersectionObserver
+    - ✅ Responsive aspect ratio containers
+    - ✅ Width and height attributes specified
+    - ✅ Critical images preloaded
+  </Accordion>
+  
+  <Accordion title="CSS Optimization" icon="check">
+    - ✅ Critical CSS inlined
+    - ✅ Non-critical CSS deferred
+    - ✅ Font display swap
+    - ✅ Content visibility enabled
+    - ✅ CSS containment applied
+  </Accordion>
+  
+  <Accordion title="JavaScript Optimization" icon="check">
+    - ✅ Scripts deferred
+    - ✅ Event listeners use passive option
+    - ✅ Minimal third-party scripts
+    - ✅ Core Web Vitals monitoring
+  </Accordion>
+  
+  <Accordion title="Network Optimization" icon="check">
+    - ✅ Preconnect to third-party domains
+    - ✅ DNS prefetch enabled
+    - ✅ Aggressive caching headers
+    - ✅ Resource hints implemented
+  </Accordion>
+</AccordionGroup>

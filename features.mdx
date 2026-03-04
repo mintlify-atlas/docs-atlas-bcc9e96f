@@ -1,0 +1,620 @@
+---
+title: Features
+description: Comprehensive breakdown of all features and capabilities in the MX Electric Solutions website
+---
+
+## Overview
+
+The MX Electric Solutions website is built with modern web technologies and includes interactive galleries, form handling, performance optimizations, and responsive design. This page details each major feature with code examples from the actual implementation.
+
+## Responsive Design
+
+### Mobile-First Approach
+
+The website uses a mobile-first responsive design strategy with CSS Grid and Flexbox layouts.
+
+<Info>
+The design includes three main breakpoints: mobile (≤480px), tablet (≤768px), and desktop (>768px).
+</Info>
+
+From `styles.css:866-983`, the responsive breakpoints are:
+
+```css
+@media (max-width: 1024px) {
+    .gallery-container {
+        padding-top: 66.67%; /* 3:2 for tablet */
+    }
+}
+
+@media (max-width: 768px) {
+    .gallery-container {
+        padding-top: 56.25%; /* 16:9 for mobile */
+    }
+}
+
+@media (max-width: 480px) {
+    .gallery-container {
+        padding-top: 75%; /* 4:3 for small mobile */
+    }
+}
+```
+
+### Fixed Header with Compensation
+
+The header uses `position: fixed` to remain visible while scrolling, with proper compensation to prevent content overlap.
+
+From `styles.css:113-128`:
+
+```css
+header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--header-height);
+    background-color: rgba(10, 10, 10, 0.98);
+    backdrop-filter: blur(10px);
+    z-index: 1000;
+}
+```
+
+The hero section compensates for the fixed header at `styles.css:222-231`:
+
+```css
+.hero {
+    padding: calc(var(--header-height) + 60px) 5% 60px;
+    min-height: 100vh;
+}
+```
+
+## Interactive Galleries
+
+### Gallery Initialization
+
+The `initGalleries()` function from `script.js:35-101` creates interactive, touch-enabled project galleries:
+
+```javascript
+function initGalleries() {
+    const galleries = document.querySelectorAll('.project-gallery');
+    
+    galleries.forEach((gallery) => {
+        const track = gallery.querySelector('.gallery-track');
+        const images = gallery.querySelectorAll('.gallery-image');
+        const prevBtn = gallery.querySelector('.gallery-prev');
+        const nextBtn = gallery.querySelector('.gallery-next');
+        
+        let currentIndex = 0;
+        const totalImages = images.length;
+        
+        // Configure fixed dimensions to prevent CLS
+        track.style.width = `${totalImages * 100}%`;
+        images.forEach(img => {
+            img.style.width = `${100 / totalImages}%`;
+        });
+    });
+}
+```
+
+### Touch/Swipe Support
+
+From `script.js:71-97`, galleries support swipe gestures on mobile devices:
+
+```javascript
+// Touch/swipe for mobile
+let touchStartX = 0;
+let touchEndX = 0;
+
+track.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+}, { passive: true });
+
+track.addEventListener('touchend', (e) => {
+    touchEndX = e.changedTouches[0].screenX;
+    handleSwipe();
+}, { passive: true });
+
+function handleSwipe() {
+    const swipeThreshold = 50;
+    const difference = touchStartX - touchEndX;
+    
+    if (Math.abs(difference) > swipeThreshold) {
+        if (difference > 0) {
+            nextBtn.click(); // Swipe left = next
+        } else {
+            prevBtn.click(); // Swipe right = previous
+        }
+    }
+}
+```
+
+<Note>
+The passive event listeners improve scroll performance by informing the browser that `preventDefault()` won't be called.
+</Note>
+
+### Gallery Navigation
+
+Navigation buttons from `script.js:56-64`:
+
+```javascript
+prevBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex > 0) ? currentIndex - 1 : totalImages - 1;
+    updateGallery();
+});
+
+nextBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex < totalImages - 1) ? currentIndex + 1 : 0;
+    updateGallery();
+});
+```
+
+## Lightbox Viewer
+
+### Lightbox Implementation
+
+The `initLightbox()` function from `script.js:190-259` creates a full-screen image viewer:
+
+```javascript
+function initLightbox() {
+    // Create the lightbox
+    const lightbox = document.createElement('div');
+    lightbox.className = 'lightbox';
+    lightbox.innerHTML = `
+        <button class="lightbox-close">&times;</button>
+        <button class="lightbox-nav lightbox-prev">&#10094;</button>
+        <img class="lightbox-content">
+        <button class="lightbox-nav lightbox-next">&#10095;</button>
+    `;
+    document.body.appendChild(lightbox);
+    
+    let currentLightboxIndex = 0;
+    let currentLightboxImages = [];
+}
+```
+
+### Keyboard Navigation
+
+From `script.js:234-241`, the lightbox supports keyboard controls:
+
+```javascript
+// Keyboard navigation
+document.addEventListener('keydown', function(e) {
+    if (lightbox.classList.contains('active')) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') lightbox.querySelector('.lightbox-prev').click();
+        if (e.key === 'ArrowRight') lightbox.querySelector('.lightbox-next').click();
+    }
+});
+```
+
+### Lightbox Styles
+
+From `styles.css:767-864`, the lightbox uses full-screen overlay:
+
+```css
+.lightbox {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 2000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.lightbox.active {
+    display: flex;
+    opacity: 1;
+}
+```
+
+## Web3Forms Integration
+
+### Form Setup
+
+The contact form uses Web3Forms API for serverless form submission. From `index.html:702-736`:
+
+```html
+<form id="quoteForm" action="https://api.web3forms.com/submit" method="POST">
+    <input type="hidden" name="access_key" value="e9f6a918-f794-46e9-ae9c-4d83007ac8cd">
+    <input type="hidden" name="subject" value="New Quote Request - MX Electric Solutions">
+    <input type="hidden" name="from_name" value="MX Electric Solutions Website">
+    
+    <div class="form-group">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name" required>
+    </div>
+    <!-- Additional form fields -->
+</form>
+```
+
+<Warning>
+The access key in the source code is exposed client-side. This is acceptable for Web3Forms as the key is designed to be public, but ensure spam protection is enabled in your Web3Forms dashboard.
+</Warning>
+
+### Form Handling with Async/Await
+
+From `script.js:299-364`, the form submission uses modern async/await:
+
+```javascript
+function initWeb3Forms() {
+    const form = document.getElementById('quoteForm');
+    const submitButton = document.getElementById('submitButton');
+    
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Validation
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        
+        // Change button state
+        submitButton.textContent = 'Sending...';
+        submitButton.disabled = true;
+        
+        try {
+            const formData = new FormData(form);
+            
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok && result.success) {
+                showMessage('Thank you! We will contact you soon.', 'success');
+                form.reset();
+            } else {
+                throw new Error(result.message || 'Submission failed');
+            }
+        } catch (error) {
+            showMessage('Error sending message. Please call us directly.', 'error');
+            console.error('Form error:', error);
+        } finally {
+            submitButton.textContent = originalText;
+            submitButton.disabled = false;
+        }
+    });
+}
+```
+
+### Form Feedback Messages
+
+From `script.js:353-363` and `styles.css:656-689`:
+
+```javascript
+function showMessage(text, type) {
+    formMessage.textContent = text;
+    formMessage.className = `form-message ${type}`;
+    formMessage.style.display = 'block';
+    
+    setTimeout(() => {
+        formMessage.style.display = 'none';
+    }, 5000);
+}
+```
+
+## Performance Optimizations
+
+### Lazy Loading Images
+
+The site uses the lazysizes library loaded from CDN (`index.html:27`):
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/lazysizes@5.3.2/lazysizes.min.js" async></script>
+```
+
+Images in galleries use lazy loading attributes from `index.html:184-191`:
+
+```html
+<img 
+    src="docs/swPics/sw1.webp"
+    alt="subway image 1"
+    class="lazyload gallery-image"
+    width="645"
+    height="857"
+    loading="lazy"
+>
+```
+
+### Image Optimization with Intersection Observer
+
+From `script.js:148-186`, the site includes a fallback for browsers without lazysizes:
+
+```javascript
+function optimizeImageDelivery() {
+    if (window.lazySizes) {
+        window.lazySizes.init();
+    } else {
+        // Fallback: load images when visible
+        const images = document.querySelectorAll('.gallery-image[data-src]');
+        
+        const imageObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    img.src = img.dataset.src;
+                    img.classList.add('lazyloaded');
+                    imageObserver.unobserve(img);
+                }
+            });
+        }, {
+            rootMargin: '100px 0px',
+            threshold: 0.01
+        });
+        
+        images.forEach(img => imageObserver.observe(img));
+    }
+}
+```
+
+### Resource Hints
+
+From `index.html:35-39`, the site uses preconnect and DNS prefetch:
+
+```html
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" 
+      media="print" onload="this.media='all'" crossorigin="anonymous">
+```
+
+<Info>
+The Font Awesome stylesheet uses the media="print" trick to load non-blocking CSS, then switches to media="all" on load.
+</Info>
+
+### Critical CSS Inline
+
+From `index.html:41-92`, critical CSS is inlined in the `<head>` to prevent render-blocking:
+
+```html
+<style>
+    :root { --neon-aqua: #00f3ff; --neon-green: #00ff9d; --dark-bg: #0a0a0a; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    /* Gallery container with reserved space */
+    .gallery-container { 
+        position: relative; 
+        width: 100%; 
+        padding-top: 75%; /* 4:3 Aspect Ratio */
+        background: #1a1a1a;
+    }
+</style>
+```
+
+### Deferred External CSS
+
+From `index.html:95-96`:
+
+```html
+<link rel="preload" href="styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="styles.css"></noscript>
+```
+
+### Content Visibility
+
+From `styles.css:1008-1017`, the site uses `content-visibility` for performance:
+
+```css
+section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1000px;
+}
+
+.project-gallery {
+    content-visibility: auto;
+    contain-intrinsic-size: 300px;
+}
+```
+
+<Note>
+The `content-visibility: auto` property allows the browser to skip rendering off-screen content, significantly improving performance for long pages.
+</Note>
+
+## SEO Features
+
+### Comprehensive Meta Tags
+
+From `index.html:4-16`, the site includes extensive metadata:
+
+```html
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="MX Electric Solutions - Professional electrical services in Austin, Texas...">
+<meta name="keywords" content="electrician Austin, electrical services, residential electrician...">
+<meta name="author" content="MX Electric Solutions">
+
+<!-- OpenGraph tags for social sharing -->
+<meta property="og:title" content="MX Electric Solutions - Professional Electrical Services">
+<meta property="og:description" content="Licensed and insured electrical services in Austin, Texas">
+<meta property="og:image" content="https://mxelectricsolutions.com/logo.png">
+<meta property="og:url" content="https://mxelectricsolutions.com">
+```
+
+### Cache Control Headers
+
+From `index.html:13-15`:
+
+```html
+<meta http-equiv="Cache-Control" content="public, max-age=31536000, immutable">
+<meta http-equiv="Expires" content="Wed, 21 Oct 2026 07:28:00 GMT">
+```
+
+### Semantic HTML Structure
+
+The site uses proper semantic elements:
+
+- `<header>` for site header with navigation
+- `<nav>` for navigation menus
+- `<section>` for content sections (hero, services, projects, about, testimonials, contact)
+- `<footer>` for site footer
+- Proper heading hierarchy (h1, h2, h3)
+
+## Smooth Scroll Navigation
+
+### CSS Smooth Scrolling
+
+From `styles.css:17-20`:
+
+```css
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--header-height);
+}
+```
+
+### JavaScript Smooth Scroll
+
+From `script.js:276-296`, JavaScript enhances the scroll behavior:
+
+```javascript
+function initSmoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const targetId = this.getAttribute('href');
+            if (targetId === '#') return;
+            
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                const headerHeight = document.querySelector('header').offsetHeight;
+                const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - headerHeight;
+                
+                window.scrollTo({
+                    top: targetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+}
+```
+
+## Parallax Effects
+
+### Background Hexagon Parallax
+
+From `script.js:262-273`, the background shapes move with scroll:
+
+```javascript
+function initParallax() {
+    document.addEventListener('scroll', function() {
+        const scrolled = window.pageYOffset;
+        const parallaxElements = document.querySelectorAll('.hexagon');
+        
+        parallaxElements.forEach(function(element, index) {
+            const speed = 0.1 + (index * 0.05);
+            const yPos = -(scrolled * speed);
+            element.style.transform = `translateY(${yPos}px) rotate(${scrolled * 0.02}deg)`;
+        });
+    });
+}
+```
+
+## Accessibility Features
+
+### Touch-Friendly Buttons
+
+All interactive elements meet the 44px minimum touch target size from `styles.css:194-207`:
+
+```css
+.phone-button {
+    min-height: 44px;
+    min-width: 44px;
+}
+
+.gallery-nav {
+    width: 44px;
+    height: 44px;
+}
+```
+
+### ARIA Attributes
+
+From `index.html:126-133`, buttons include proper ARIA labels:
+
+```html
+<a href="tel:5125872169" class="phone-button" aria-label="Call (512) 587-2169">
+    <i class="fas fa-phone"></i>
+    <span>(512) 587-2169</span>
+</a>
+```
+
+### Reduced Motion Support
+
+From `styles.css:985-1006`, the site respects user motion preferences:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    html {
+        scroll-behavior: auto;
+    }
+}
+```
+
+## Performance Monitoring
+
+### Core Web Vitals Tracking
+
+From `script.js:366-392`, the site logs performance metrics:
+
+```javascript
+if ('performance' in window) {
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const timing = performance.timing;
+            const loadTime = timing.loadEventEnd - timing.navigationStart;
+            
+            console.log(`🚀 Page loaded in ${loadTime}ms`);
+            
+            // Track Core Web Vitals
+            new PerformanceObserver((entryList) => {
+                for (const entry of entryList.getEntries()) {
+                    if (entry.entryType === 'largest-contentful-paint') {
+                        console.log(`🎨 LCP: ${Math.round(entry.startTime)}ms`);
+                    }
+                    if (entry.entryType === 'layout-shift') {
+                        if (!entry.hadRecentInput) {
+                            console.log(`📐 CLS: ${entry.value.toFixed(3)}`);
+                        }
+                    }
+                }
+            }).observe({ 
+                type: ['largest-contentful-paint', 'layout-shift'], 
+                buffered: true 
+            });
+        }, 1000);
+    });
+}
+```
+
+## Summary
+
+The MX Electric Solutions website demonstrates modern web development best practices including:
+
+- ✅ Mobile-first responsive design
+- ✅ Touch-enabled interactive galleries
+- ✅ Full-screen lightbox viewer with keyboard support
+- ✅ Serverless form integration with Web3Forms
+- ✅ Comprehensive performance optimizations
+- ✅ SEO-friendly metadata and semantic HTML
+- ✅ Smooth scroll navigation
+- ✅ Accessibility features (ARIA, touch targets, reduced motion)
+- ✅ Performance monitoring with Core Web Vitals
+
+All features are built with vanilla JavaScript, avoiding unnecessary framework dependencies while maintaining modern functionality.

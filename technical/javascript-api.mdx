@@ -1,0 +1,867 @@
+---
+title: "JavaScript API Reference"
+description: "Complete documentation of all public JavaScript functions with parameters, behavior, and usage examples"
+icon: "code"
+---
+
+## Overview
+
+The MX Electric Solutions website includes 392 lines of vanilla JavaScript providing gallery functionality, form handling, animations, and performance monitoring.
+
+<CardGroup cols={2}>
+  <Card title="Main Functions" icon="function">
+    8 public functions
+    
+    No external dependencies
+  </Card>
+  
+  <Card title="Initialization" icon="play">
+    Auto-runs on DOMContentLoaded
+    
+    Graceful degradation
+  </Card>
+</CardGroup>
+
+---
+
+## Initialization
+
+All functionality is initialized when the DOM is ready.
+
+<CodeGroup>
+```javascript script.js (lines 1-8)
+// Inicializar todo cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    initGalleries();
+    initLightbox();
+    initParallax();
+    initSmoothScroll();
+    initWeb3Forms();
+});
+```
+</CodeGroup>
+
+<Note>
+The initialization uses `DOMContentLoaded` instead of `window.onload` to execute as soon as the DOM is parsed, without waiting for images and stylesheets.
+</Note>
+
+---
+
+## initGalleries()
+
+Initializes all project gallery carousels with navigation controls and touch/swipe support.
+
+### Function Signature
+
+```javascript
+function initGalleries(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 35-101)
+function initGalleries() {
+    const galleries = document.querySelectorAll('.project-gallery');
+    
+    galleries.forEach((gallery) => {
+        const track = gallery.querySelector('.gallery-track');
+        const images = gallery.querySelectorAll('.gallery-image');
+        const prevBtn = gallery.querySelector('.gallery-prev');
+        const nextBtn = gallery.querySelector('.gallery-next');
+        
+        if (!track || !prevBtn || !nextBtn) return;
+        
+        let currentIndex = 0;
+        const totalImages = images.length;
+        
+        // Configurar dimensiones FIJAS para evitar CLS
+        track.style.width = `${totalImages * 100}%`;
+        images.forEach(img => {
+            img.style.width = `${100 / totalImages}%`;
+        });
+        
+        // Navegación
+        prevBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex > 0) ? currentIndex - 1 : totalImages - 1;
+            updateGallery();
+        });
+        
+        nextBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex < totalImages - 1) ? currentIndex + 1 : 0;
+            updateGallery();
+        });
+        
+        function updateGallery() {
+            const translateX = -currentIndex * (100 / totalImages);
+            track.style.transform = `translateX(${translateX}%)`;
+        }
+        
+        // Touch/swipe para móviles
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        track.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+        
+        track.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, { passive: true });
+        
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const difference = touchStartX - touchEndX;
+            
+            if (Math.abs(difference) > swipeThreshold) {
+                if (difference > 0) {
+                    // Swipe izquierda = siguiente
+                    nextBtn.click();
+                } else {
+                    // Swipe derecha = anterior
+                    prevBtn.click();
+                }
+            }
+        }
+        
+        updateGallery();
+    });
+}
+```
+</CodeGroup>
+
+### Behavior
+
+<Steps>
+  <Step title="Gallery Detection">
+    Finds all `.project-gallery` elements on the page
+  </Step>
+  
+  <Step title="Fixed Dimensions">
+    Sets track width to `totalImages * 100%` to prevent layout shift
+  </Step>
+  
+  <Step title="Navigation Logic">
+    Previous button: decrements index (wraps to end)
+    
+    Next button: increments index (wraps to start)
+  </Step>
+  
+  <Step title="Touch Support">
+    Implements swipe gestures with 50px threshold
+  </Step>
+</Steps>
+
+### Usage Example
+
+```html
+<div class="project-gallery">
+    <div class="gallery-container">
+        <div class="gallery-track">
+            <img src="image1.webp" class="gallery-image">
+            <img src="image2.webp" class="gallery-image">
+            <img src="image3.webp" class="gallery-image">
+        </div>
+    </div>
+    <button class="gallery-nav gallery-prev">&#10094;</button>
+    <button class="gallery-nav gallery-next">&#10095;</button>
+</div>
+```
+
+<Info>
+Swipe events use `{ passive: true }` for better scroll performance on mobile devices.
+</Info>
+
+---
+
+## initLightbox()
+
+Creates a modal lightbox for viewing full-size images with keyboard navigation.
+
+### Function Signature
+
+```javascript
+function initLightbox(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 190-259)
+function initLightbox() {
+    // Crear el lightbox
+    const lightbox = document.createElement('div');
+    lightbox.className = 'lightbox';
+    lightbox.innerHTML = `
+        <button class="lightbox-close">&times;</button>
+        <button class="lightbox-nav lightbox-prev">&#10094;</button>
+        <img class="lightbox-content">
+        <button class="lightbox-nav lightbox-next">&#10095;</button>
+    `;
+    document.body.appendChild(lightbox);
+    
+    let currentLightboxIndex = 0;
+    let currentLightboxImages = [];
+    
+    // Abrir lightbox al hacer clic en una imagen
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('gallery-image')) {
+            const gallery = e.target.closest('.project-gallery');
+            const images = Array.from(gallery.querySelectorAll('.gallery-image'));
+            currentLightboxImages = images;
+            currentLightboxIndex = images.indexOf(e.target);
+            
+            openLightbox();
+        }
+    });
+    
+    // Cerrar lightbox
+    lightbox.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', function(e) {
+        if (e.target === lightbox) closeLightbox();
+    });
+    
+    // Navegación lightbox
+    lightbox.querySelector('.lightbox-prev').addEventListener('click', () => {
+        currentLightboxIndex = (currentLightboxIndex > 0) ? currentLightboxIndex - 1 : currentLightboxImages.length - 1;
+        updateLightbox();
+    });
+    
+    lightbox.querySelector('.lightbox-next').addEventListener('click', () => {
+        currentLightboxIndex = (currentLightboxIndex < currentLightboxImages.length - 1) ? currentLightboxIndex + 1 : 0;
+        updateLightbox();
+    });
+    
+    // Navegación con teclado
+    document.addEventListener('keydown', function(e) {
+        if (lightbox.classList.contains('active')) {
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') lightbox.querySelector('.lightbox-prev').click();
+            if (e.key === 'ArrowRight') lightbox.querySelector('.lightbox-next').click();
+        }
+    });
+    
+    function openLightbox() {
+        updateLightbox();
+        lightbox.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeLightbox() {
+        lightbox.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+    
+    function updateLightbox() {
+        const lightboxImg = lightbox.querySelector('.lightbox-content');
+        lightboxImg.src = currentLightboxImages[currentLightboxIndex].src;
+        lightboxImg.alt = currentLightboxImages[currentLightboxIndex].alt;
+    }
+}
+```
+</CodeGroup>
+
+### Features
+
+<CardGroup cols={2}>
+  <Card title="Click to Open" icon="mouse-pointer">
+    Clicking any `.gallery-image` opens lightbox
+  </Card>
+  
+  <Card title="Keyboard Navigation" icon="keyboard">
+    - **Escape**: Close lightbox
+    - **Arrow Left**: Previous image
+    - **Arrow Right**: Next image
+  </Card>
+  
+  <Card title="Click Outside" icon="hand">
+    Clicking backdrop closes lightbox
+  </Card>
+  
+  <Card title="Body Scroll Lock" icon="lock">
+    Prevents background scrolling when open
+  </Card>
+</CardGroup>
+
+### State Management
+
+```javascript
+let currentLightboxIndex = 0;        // Current image index
+let currentLightboxImages = [];      // Array of images in current gallery
+```
+
+<Tip>
+The lightbox dynamically loads images from the clicked gallery, allowing multiple galleries on the same page to work independently.
+</Tip>
+
+---
+
+## initParallax()
+
+Applies parallax scrolling effect to background hexagons.
+
+### Function Signature
+
+```javascript
+function initParallax(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 262-273)
+function initParallax() {
+    document.addEventListener('scroll', function() {
+        const scrolled = window.pageYOffset;
+        const parallaxElements = document.querySelectorAll('.hexagon');
+        
+        parallaxElements.forEach(function(element, index) {
+            const speed = 0.1 + (index * 0.05);
+            const yPos = -(scrolled * speed);
+            element.style.transform = `translateY(${yPos}px) rotate(${scrolled * 0.02}deg)`;
+        });
+    });
+}
+```
+</CodeGroup>
+
+### Parameters
+
+<ParamField path="speed" type="number" default="0.1 + (index * 0.05)">
+  Parallax speed multiplier
+  - First hexagon: 0.1x
+  - Second hexagon: 0.15x
+  - Third hexagon: 0.2x
+</ParamField>
+
+### Transform Calculation
+
+```
+translateY = -(scrollPosition × speed)
+rotate = scrollPosition × 0.02 degrees
+```
+
+<Info>
+Each hexagon moves at a different speed based on its index, creating depth perception. Rotation adds dynamic movement.
+</Info>
+
+---
+
+## initSmoothScroll()
+
+Enables smooth scrolling to anchor links with header offset.
+
+### Function Signature
+
+```javascript
+function initSmoothScroll(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 276-296)
+function initSmoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const targetId = this.getAttribute('href');
+            if (targetId === '#') return;
+            
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                const headerHeight = document.querySelector('header').offsetHeight;
+                const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - headerHeight;
+                
+                window.scrollTo({
+                    top: targetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+}
+```
+</CodeGroup>
+
+### Behavior
+
+<Steps>
+  <Step title="Anchor Detection">
+    Finds all links starting with `#`
+  </Step>
+  
+  <Step title="Prevent Default">
+    Stops native jump behavior
+  </Step>
+  
+  <Step title="Calculate Position">
+    Subtracts header height from target position
+  </Step>
+  
+  <Step title="Smooth Scroll">
+    Uses `window.scrollTo()` with `behavior: 'smooth'`
+  </Step>
+</Steps>
+
+### Example
+
+```html
+<a href="#contact">Contact Us</a>
+<!-- Scrolls to #contact section with smooth animation, accounting for fixed header -->
+```
+
+<Check>
+The function accounts for the fixed header height to prevent content from being hidden behind it.
+</Check>
+
+---
+
+## initWeb3Forms()
+
+Handles contact form submission using Web3Forms API.
+
+### Function Signature
+
+```javascript
+function initWeb3Forms(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 299-364)
+function initWeb3Forms() {
+    const form = document.getElementById('quoteForm');
+    if (!form) return;
+    
+    const submitButton = document.getElementById('submitButton');
+    const formMessage = document.getElementById('formMessage');
+    const originalText = submitButton.textContent;
+    
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Validación
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        
+        // Cambiar estado del botón
+        submitButton.textContent = 'Sending...';
+        submitButton.disabled = true;
+        submitButton.setAttribute('aria-busy', 'true');
+        
+        try {
+            const formData = new FormData(form);
+            
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok && result.success) {
+                // Éxito
+                showMessage('Thank you! We will contact you soon.', 'success');
+                form.reset();
+            } else {
+                throw new Error(result.message || 'Submission failed');
+            }
+        } catch (error) {
+            // Error
+            showMessage('Error sending message. Please call us directly.', 'error');
+            console.error('Form error:', error);
+        } finally {
+            // Restaurar botón
+            submitButton.textContent = originalText;
+            submitButton.disabled = false;
+            submitButton.removeAttribute('aria-busy');
+        }
+    });
+    
+    function showMessage(text, type) {
+        if (!formMessage) return;
+        
+        formMessage.textContent = text;
+        formMessage.className = `form-message ${type}`;
+        formMessage.style.display = 'block';
+        
+        setTimeout(() => {
+            formMessage.style.display = 'none';
+        }, 5000);
+    }
+}
+```
+</CodeGroup>
+
+### API Integration
+
+<ParamField path="form.action" type="string" required>
+  Web3Forms endpoint: `https://api.web3forms.com/submit`
+</ParamField>
+
+<ParamField path="access_key" type="string" required>
+  Hidden input field with Web3Forms API key
+</ParamField>
+
+### Form States
+
+<Tabs>
+  <Tab title="Idle">
+    ```javascript
+    submitButton.textContent = 'Submit Request'
+    submitButton.disabled = false
+    ```
+  </Tab>
+  
+  <Tab title="Submitting">
+    ```javascript
+    submitButton.textContent = 'Sending...'
+    submitButton.disabled = true
+    submitButton.setAttribute('aria-busy', 'true')
+    ```
+  </Tab>
+  
+  <Tab title="Success">
+    ```javascript
+    showMessage('Thank you! We will contact you soon.', 'success')
+    form.reset()
+    ```
+  </Tab>
+  
+  <Tab title="Error">
+    ```javascript
+    showMessage('Error sending message. Please call us directly.', 'error')
+    ```
+  </Tab>
+</Tabs>
+
+### Message Display
+
+```javascript
+function showMessage(text, type)
+```
+
+- **text**: Message to display
+- **type**: `'success'` or `'error'`
+- **duration**: 5000ms (auto-hide)
+
+<Warning>
+The function includes validation using the native Constraint Validation API (`form.checkValidity()`) before submission.
+</Warning>
+
+---
+
+## optimizeImageLoading()
+
+Dynamically resizes images based on viewport size using Canvas API.
+
+### Function Signature
+
+```javascript
+function optimizeImageLoading(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 104-145)
+function optimizeImageLoading() {
+    const images = document.querySelectorAll('.gallery-image');
+    
+    images.forEach(img => {
+        const originalSrc = img.src;
+        
+        // Determinar tamaño óptimo basado en el viewport
+        const viewportWidth = window.innerWidth;
+        let optimalWidth;
+        
+        if (viewportWidth < 768) {
+            optimalWidth = 400; // Móvil
+        } else if (viewportWidth < 1024) {
+            optimalWidth = 800; // Tablet
+        } else {
+            optimalWidth = 1200; // Desktop
+        }
+        
+        // Si la imagen es muy grande, crear una versión optimizada en el momento
+        if (img.naturalWidth > optimalWidth * 1.5) {
+            // Crear un canvas para redimensionar
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            const imgElement = new Image();
+            imgElement.crossOrigin = 'anonymous';
+            imgElement.src = originalSrc;
+            
+            imgElement.onload = function() {
+                const aspectRatio = imgElement.height / imgElement.width;
+                canvas.width = optimalWidth;
+                canvas.height = optimalWidth * aspectRatio;
+                
+                ctx.drawImage(imgElement, 0, 0, canvas.width, canvas.height);
+                
+                // Reemplazar con imagen optimizada
+                img.src = canvas.toDataURL('image/webp', 0.8);
+                img.classList.add('optimized');
+            };
+        }
+    });
+}
+```
+</CodeGroup>
+
+### Viewport Breakpoints
+
+<CardGroup cols={3}>
+  <Card title="Mobile" icon="mobile">
+    < 768px
+    
+    400px width
+  </Card>
+  
+  <Card title="Tablet" icon="tablet">
+    768-1024px
+    
+    800px width
+  </Card>
+  
+  <Card title="Desktop" icon="desktop">
+    > 1024px
+    
+    1200px width
+  </Card>
+</CardGroup>
+
+### Canvas Configuration
+
+<ParamField path="quality" type="number" default="0.8">
+  WebP compression quality (0.0 - 1.0)
+</ParamField>
+
+<ParamField path="threshold" type="number" default="1.5x">
+  Only optimize if image is > 1.5x optimal width
+</ParamField>
+
+<Note>
+This function requires images to have CORS headers configured if loading from external domains. The `crossOrigin = 'anonymous'` attribute handles this.
+</Note>
+
+---
+
+## optimizeImageDelivery()
+
+Manages lazy loading with IntersectionObserver fallback and preloading critical images.
+
+### Function Signature
+
+```javascript
+function optimizeImageDelivery(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 148-186)
+function optimizeImageDelivery() {
+    // Usar lazysizes si está disponible
+    if (window.lazySizes) {
+        window.lazySizes.init();
+    } else {
+        // Fallback: cargar imágenes cuando sean visibles
+        const images = document.querySelectorAll('.gallery-image[data-src]');
+        
+        const imageObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    img.src = img.dataset.src;
+                    img.classList.add('lazyloaded');
+                    imageObserver.unobserve(img);
+                }
+            });
+        }, {
+            rootMargin: '100px 0px', // Cargar 100px antes de que sea visible
+            threshold: 0.01
+        });
+        
+        images.forEach(img => imageObserver.observe(img));
+    }
+    
+    // Precargar imágenes importantes
+    const criticalImages = [
+        'logo.webp',
+        'docs/suPics/su1.webp'
+    ];
+    
+    criticalImages.forEach(src => {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = src;
+        document.head.appendChild(link);
+    });
+}
+```
+</CodeGroup>
+
+### IntersectionObserver Options
+
+<ParamField path="rootMargin" type="string" default="100px 0px">
+  Start loading 100px before entering viewport
+</ParamField>
+
+<ParamField path="threshold" type="number" default="0.01">
+  Trigger when 1% of image is visible
+</ParamField>
+
+### Critical Images
+
+```javascript
+const criticalImages = [
+    'logo.webp',              // Company logo
+    'docs/suPics/su1.webp'   // Hero image
+];
+```
+
+<Tip>
+The function preloads critical above-the-fold images using `<link rel="preload">` for instant display.
+</Tip>
+
+---
+
+## Core Web Vitals Monitoring
+
+Automatic performance tracking logged to console.
+
+<CodeGroup>
+```javascript script.js (lines 366-392)
+if ('performance' in window) {
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const timing = performance.timing;
+            const loadTime = timing.loadEventEnd - timing.navigationStart;
+            
+            console.log(`🚀 Page loaded in ${loadTime}ms`);
+            
+            // Registrar métricas Core Web Vitals
+            new PerformanceObserver((entryList) => {
+                for (const entry of entryList.getEntries()) {
+                    if (entry.entryType === 'largest-contentful-paint') {
+                        console.log(`🎨 LCP: ${Math.round(entry.startTime)}ms`);
+                    }
+                    if (entry.entryType === 'layout-shift') {
+                        if (!entry.hadRecentInput) {
+                            console.log(`📐 CLS: ${entry.value.toFixed(3)}`);
+                        }
+                    }
+                }
+            }).observe({ 
+                type: ['largest-contentful-paint', 'layout-shift'], 
+                buffered: true 
+            });
+        }, 1000);
+    });
+}
+```
+</CodeGroup>
+
+### Metrics Tracked
+
+<CardGroup cols={3}>
+  <Card title="Load Time" icon="clock">
+    Total page load duration
+    
+    `loadEventEnd - navigationStart`
+  </Card>
+  
+  <Card title="LCP" icon="image">
+    Largest Contentful Paint
+    
+    Target: < 2.5s
+  </Card>
+  
+  <Card title="CLS" icon="arrows-up-down">
+    Cumulative Layout Shift
+    
+    Target: < 0.1
+  </Card>
+</CardGroup>
+
+<Info>
+Metrics are logged 1 second after page load to ensure accurate measurements. The `buffered: true` option captures events that occurred before observer creation.
+</Info>
+
+---
+
+## Function Call Graph
+
+```mermaid
+graph TD
+    A[DOMContentLoaded] --> B[initGalleries]
+    A --> C[initLightbox]
+    A --> D[initParallax]
+    A --> E[initSmoothScroll]
+    A --> F[initWeb3Forms]
+    
+    G[window.load] --> H[loadNonCriticalResources]
+    H --> I[optimizeImageDelivery]
+    H --> J[optimizeImageLoading]
+    
+    G --> K[Core Web Vitals Monitoring]
+```
+
+---
+
+## Browser Support
+
+<CardGroup cols={2}>
+  <Card title="Modern Browsers" icon="check">
+    - Chrome 90+
+    - Firefox 88+
+    - Safari 14+
+    - Edge 90+
+  </Card>
+  
+  <Card title="Fallbacks Included" icon="shield">
+    - IntersectionObserver fallback
+    - LazySizes library backup
+    - Native lazy loading attribute
+  </Card>
+</CardGroup>
+
+<Warning>
+Internet Explorer is not supported. The code uses modern JavaScript features including:
+- Arrow functions
+- Template literals
+- Async/await
+- Array.from()
+- Element.closest()
+</Warning>
+
+---
+
+## Complete API Summary
+
+| Function | Lines | Purpose | Dependencies |
+|----------|-------|---------|-------------|
+| `initGalleries()` | 35-101 | Initialize image carousels | None |
+| `initLightbox()` | 190-259 | Create modal viewer | None |
+| `initParallax()` | 262-273 | Animate backgrounds | None |
+| `initSmoothScroll()` | 276-296 | Smooth anchor links | None |
+| `initWeb3Forms()` | 299-364 | Handle form submission | Web3Forms API |
+| `optimizeImageLoading()` | 104-145 | Resize images client-side | Canvas API |
+| `optimizeImageDelivery()` | 148-186 | Lazy load images | IntersectionObserver |
+| Core Web Vitals | 366-392 | Monitor performance | PerformanceObserver |
+
+<Check>
+All functions are defensive coded with null checks and graceful degradation for missing elements.
+</Check>

@@ -1,0 +1,358 @@
+---
+title: "Website Structure"
+description: "Complete file organization and architectural overview of the MX Electric Solutions website"
+icon: "folder-tree"
+---
+
+## Project File Organization
+
+The MX Electric Solutions website follows a clean, organized file structure optimized for performance and maintainability.
+
+<CardGroup cols={2}>
+  <Card title="Core Files" icon="file-code">
+    - `index.html` - Main HTML document
+    - `script.js` - JavaScript functionality (392 lines)
+    - `styles.css` - Complete stylesheet (1055 lines)
+    - `logo.webp` - Company logo (WebP format)
+  </Card>
+  
+  <Card title="Assets Directory" icon="folder">
+    - `docs/` - Project image galleries
+    - `docs/swPics/` - Subway/store images
+    - `docs/remodPics/` - Remodeling projects
+    - `docs/suPics/` - Underground system
+    - `docs/gymPics/` - Gym installations
+    - `docs/csPics/` - Commercial services
+  </Card>
+</CardGroup>
+
+---
+
+## HTML Structure
+
+The website is built as a single-page application with semantic HTML5 sections.
+
+### Document Head Configuration
+
+<CodeGroup>
+```html index.html (lines 3-16)
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MX Electric Solutions - Professional electrical services in Austin, Texas. Residential, commercial, and industrial electrical installations, repairs, and maintenance. Licensed and insured.">
+    <meta name="keywords" content="electrician Austin, electrical services, residential electrician, commercial electrical, industrial electrical, Texas electrician">
+    <meta name="author" content="MX Electric Solutions">
+    <meta property="og:title" content="MX Electric Solutions - Professional Electrical Services">
+    <meta property="og:description" content="Licensed and insured electrical services in Austin, Texas">
+    <meta property="og:image" content="https://mxelectricsolutions.com/logo.png">
+    <meta property="og:url" content="https://mxelectricsolutions.com">
+    <!-- Cache headers meta tags -->
+    <meta http-equiv="Cache-Control" content="public, max-age=31536000, immutable">
+    <meta http-equiv="Expires" content="Wed, 21 Oct 2026 07:28:00 GMT">
+    <title>MX Electric Solutions - Professional Electrical Services</title>
+</head>
+```
+</CodeGroup>
+
+<Note>
+The document includes comprehensive SEO meta tags, Open Graph protocol for social media sharing, and aggressive cache headers for optimal performance.
+</Note>
+
+---
+
+## Page Sections
+
+The website consists of seven main sections, each with specific functionality:
+
+### 1. Header Navigation (Lines 107-135)
+
+<CodeGroup>
+```html Header Structure
+<header>
+    <div class="logo-container">
+        <img src="logo.webp" alt="MX Electric Solutions" width="60" height="60" loading="eager" fetchpriority="high">
+        <div class="title-container">
+            <h1>MX Electric Solutions</h1>
+        </div>
+    </div>
+    <nav>
+        <ul>
+            <li><a href="#home">Home</a></li>
+            <li><a href="#services">Services</a></li>
+            <li><a href="#projects">Projects</a></li>
+            <li><a href="#about">About Us</a></li>
+            <li><a href="#testimonials">Testimonials</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+    </nav>
+    <div class="contact-header">
+        <a href="tel:5125872169" class="phone-button" aria-label="Call (512) 587-2169">
+            <i class="fas fa-phone"></i>
+            <span>(512) 587-2169</span>
+        </a>
+        <a href="tel:5124017122" class="phone-button" aria-label="Call (512) 401-7122">
+            <i class="fas fa-phone"></i>
+            <span>(512) 401-7122</span>
+        </a>
+    </div>
+</header>
+```
+</CodeGroup>
+
+<Tip>
+The header is fixed with `position: fixed` and `height: 80px` to prevent Cumulative Layout Shift (CLS). The logo uses `loading="eager"` and `fetchpriority="high"` for immediate display.
+</Tip>
+
+### 2. Hero Section
+
+```html
+<section class="hero" id="home">
+    <h2>Professional Electrical Solutions</h2>
+    <p>Licensed and insured electrical services for residential, commercial, and industrial clients...</p>
+    <div>
+        <a href="#contact" class="cta-button">Get Free Estimate</a>
+        <a href="#services" class="cta-button secondary">Our Services</a>
+    </div>
+</section>
+```
+
+### 3. Services Section
+
+Displays three service cards:
+- **Electrical Installations** - New construction and remodeling
+- **Repair & Maintenance** - 24/7 emergency services
+- **Energy Solutions** - Solar panels and EV charging
+
+### 4. Projects Gallery
+
+Dynamic image galleries for each project category with navigation controls.
+
+### 5. About Section
+
+Company information and credentials.
+
+### 6. Testimonials Section
+
+Customer reviews from Austin, Manor, and Buda, TX.
+
+### 7. Contact Form
+
+Web3Forms integration for quote requests.
+
+---
+
+## CSS Architecture
+
+The stylesheet follows a component-based structure with CSS custom properties for theming.
+
+### Root Variables (Lines 1-7)
+
+<CodeGroup>
+```css Custom Properties
+:root {
+    --neon-aqua: #00f3ff;
+    --neon-green: #00ff9d;
+    --dark-bg: #0a0a0a;
+    --card-bg: rgba(20, 20, 20, 0.95);
+    --header-height: 80px;
+}
+```
+</CodeGroup>
+
+### CSS Reset and Base Styles (Lines 9-27)
+
+<CodeGroup>
+```css Base Configuration
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--header-height);
+}
+
+body {
+    background-color: var(--dark-bg);
+    color: #fff;
+    overflow-x: hidden;
+    line-height: 1.6;
+}
+```
+</CodeGroup>
+
+### Component Categories
+
+<Steps>
+  <Step title="Layout Components">
+    - Fixed header navigation
+    - Background hexagon animations
+    - Responsive grid systems
+  </Step>
+  
+  <Step title="Interactive Elements">
+    - Gallery navigation buttons
+    - Lightbox modal
+    - Form inputs with focus states
+  </Step>
+  
+  <Step title="Performance Optimizations">
+    - Aspect ratio containers (lines 362-369)
+    - Content-visibility (lines 1009-1017)
+    - Reduced motion support (lines 986-1006)
+  </Step>
+</Steps>
+
+---
+
+## Asset Loading Strategy
+
+The website implements progressive enhancement for optimal loading performance.
+
+### Critical Resources
+
+<Card title="Prioritized Loading" icon="bolt">
+```html
+<!-- Logo preloaded with highest priority -->
+<img src="logo.webp" loading="eager" fetchpriority="high">
+
+<!-- Critical CSS inline in head -->
+<style>
+    :root { --neon-aqua: #00f3ff; --neon-green: #00ff9d; --dark-bg: #0a0a0a; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    header { position: fixed; height: 80px; }
+</style>
+
+<!-- Font Awesome preconnect -->
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+```
+</Card>
+
+### Deferred Resources
+
+<AccordionGroup>
+  <Accordion title="Non-Critical CSS">
+    ```html
+    <link rel="preload" href="styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="styles.css"></noscript>
+    ```
+  </Accordion>
+  
+  <Accordion title="JavaScript Execution">
+    ```html
+    <script src="script.js" defer></script>
+    ```
+    The `defer` attribute ensures scripts don't block HTML parsing.
+  </Accordion>
+  
+  <Accordion title="Lazy Loaded Images">
+    ```html
+    <script src="https://cdn.jsdelivr.net/npm/lazysizes@5.3.2/lazysizes.min.js" async></script>
+    ```
+    LazySizes library handles automatic lazy loading for all gallery images.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Background Decorative Elements
+
+<CodeGroup>
+```html Hexagon Background
+<div class="background-shape">
+    <div class="hexagon"></div>
+    <div class="hexagon"></div>
+    <div class="hexagon"></div>
+</div>
+```
+
+```css Hexagon Styling (lines 61-110)
+.hexagon {
+    position: absolute;
+    width: 600px;
+    height: 346px;
+    background: linear-gradient(135deg, var(--neon-aqua), var(--neon-green));
+    opacity: 0.08;
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    animation: float 20s infinite ease-in-out;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    33% { transform: translateY(-20px) rotate(120deg); }
+    66% { transform: translateY(10px) rotate(240deg); }
+}
+```
+</CodeGroup>
+
+<Info>
+Hexagons use `clip-path` for the shape and subtle animations for visual interest without impacting performance. They're positioned fixed with `pointer-events: none` to avoid interfering with user interactions.
+</Info>
+
+---
+
+## Footer Structure
+
+<CodeGroup>
+```html Footer Layout
+<footer>
+    <div class="footer-content">
+        <div class="footer-column">
+            <h3>MX Electric Solutions</h3>
+            <p>Professional electrical services with over 15 years of experience...</p>
+        </div>
+        
+        <div class="footer-column">
+            <h3>Services</h3>
+            <!-- Service links -->
+        </div>
+        
+        <div class="footer-column">
+            <h3>Quick Links</h3>
+            <!-- Navigation links -->
+        </div>
+        
+        <div class="footer-column">
+            <h3>Contact Info</h3>
+            <!-- Contact details -->
+        </div>
+    </div>
+    
+    <div class="copyright">
+        <p>&copy; 2023 MX Electric Solutions - All Rights Reserved | A product by Tecnologias paramo</p>
+    </div>
+</footer>
+```
+</CodeGroup>
+
+---
+
+## Responsive Breakpoints
+
+<CardGroup cols={3}>
+  <Card title="Desktop" icon="desktop">
+    Default styles
+    
+    Full navigation visible
+  </Card>
+  
+  <Card title="Tablet" icon="tablet">
+    `@media (max-width: 1024px)`
+    
+    Adjusted gallery aspect ratios
+  </Card>
+  
+  <Card title="Mobile" icon="mobile">
+    `@media (max-width: 768px)`
+    
+    Stacked header layout
+  </Card>
+</CardGroup>
+
+<Check>
+The website implements a mobile-first responsive design strategy with specific optimizations at three breakpoints: 1024px, 768px, and 480px.
+</Check>
