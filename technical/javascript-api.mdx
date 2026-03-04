@@ -10,7 +10,7 @@ The MX Electric Solutions website includes 392 lines of vanilla JavaScript provi
 
 <CardGroup cols={2}>
   <Card title="Main Functions" icon="function">
-    8 public functions
+    9 public functions
     
     No external dependencies
   </Card>
@@ -44,6 +44,59 @@ document.addEventListener('DOMContentLoaded', function() {
 <Note>
 The initialization uses `DOMContentLoaded` instead of `window.onload` to execute as soon as the DOM is parsed, without waiting for images and stylesheets.
 </Note>
+
+---
+
+## loadNonCriticalResources()
+
+Loads non-critical resources after the page has fully loaded to improve initial page load performance.
+
+### Function Signature
+
+```javascript
+function loadNonCriticalResources(): void
+```
+
+### Implementation
+
+<CodeGroup>
+```javascript script.js (lines 11-32)
+function loadNonCriticalResources() {
+    // Cargar imágenes de galería con lazy loading
+    const images = document.querySelectorAll('.gallery-image');
+    images.forEach(img => {
+        img.loading = 'lazy';
+    });
+
+    // Cargar fuentes no críticas
+    const link = document.createElement('link');
+    link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';
+    link.rel = 'stylesheet';
+    link.media = 'print';
+    link.onload = () => { link.media = 'all'; };
+    document.head.appendChild(link);
+}
+
+// Ejecutar después de que la página cargue
+if (document.readyState === 'complete') {
+    loadNonCriticalResources();
+} else {
+    window.addEventListener('load', loadNonCriticalResources);
+}
+```
+</CodeGroup>
+
+### Behavior
+
+1. **Lazy Loading Images**: Sets `loading="lazy"` on all gallery images
+2. **Deferred Font Loading**: Loads Font Awesome CSS with media="print" trick to avoid render blocking
+3. **Conditional Execution**: Checks if page is already loaded or waits for `window.load` event
+
+### Performance Impact
+
+<Tip>
+This function defers non-critical resources until after the main content is rendered, significantly improving First Contentful Paint (FCP) and Largest Contentful Paint (LCP) metrics.
+</Tip>
 
 ---
 
@@ -853,6 +906,7 @@ Internet Explorer is not supported. The code uses modern JavaScript features inc
 
 | Function | Lines | Purpose | Dependencies |
 |----------|-------|---------|-------------|
+| `loadNonCriticalResources()` | 11-32 | Load deferred assets | None |
 | `initGalleries()` | 35-101 | Initialize image carousels | None |
 | `initLightbox()` | 190-259 | Create modal viewer | None |
 | `initParallax()` | 262-273 | Animate backgrounds | None |
